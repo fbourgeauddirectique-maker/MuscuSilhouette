@@ -1,0 +1,1542 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Silhouette</title>
+<meta name="description" content="Séances de sport avec chrono : Silhouette debout, Silhouette au sol, Abdos et Barre.">
+<meta name="theme-color" content="#12303a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Silhouette">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400..600&display=swap" rel="stylesheet">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style>
+  /* Layout: titre et choix du programme, carte "séance" (schéma animé, chrono, commandes),
+     réglages, puis programme détaillé. Les couleurs de phase (effort, repos, calme)
+     sont distinctes de l'encre neutre des boutons. */
+  :root {
+    --bg: #e8eef0;
+    --surface: #f7fafb;
+    --ink: #12303a;
+    --muted: #566f78;
+    --line: #cbd8dc;
+    --effort: #d2431f;
+    --rest: #2a6fb5;
+    --calm: #2f7d5a;
+    --on-phase: #ffffff;
+    --fig: #12303a;
+    --fig-far: #8aa0a8;
+    --mat: #cfdee3;
+    --gear: #b3620c;
+    --focus: #2a6fb5;
+    --band: #12303a;
+    --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "DM Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d171b;
+      --surface: #14232a;
+      --ink: #e4eef0;
+      --muted: #8aa3ab;
+      --line: #25383f;
+      --effort: #ff7b57;
+      --rest: #6aa9f0;
+      --calm: #6cc49b;
+      --on-phase: #0d171b;
+      --fig: #e4eef0;
+      --fig-far: #5f7a83;
+      --mat: #1d333b;
+      --gear: #f0b04a;
+      --focus: #6aa9f0;
+      --band: #0d171b;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d171b;
+    --surface: #14232a;
+    --ink: #e4eef0;
+    --muted: #8aa3ab;
+    --line: #25383f;
+    --effort: #ff7b57;
+    --rest: #6aa9f0;
+    --calm: #6cc49b;
+    --on-phase: #0d171b;
+    --fig: #e4eef0;
+    --fig-far: #5f7a83;
+    --mat: #1d333b;
+    --gear: #f0b04a;
+    --focus: #6aa9f0;
+    --band: #0d171b;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+  .page {
+    max-width: 560px;
+    margin: 0 auto;
+    padding-block: 20px 56px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .top { margin-bottom: 14px; }
+  .kicker {
+    margin: 0 0 6px;
+    font: 500 12px/1.2 var(--font-mono);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    margin: 0;
+    font: 700 clamp(30px, 9vw, 40px)/1.02 var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  button {
+    font: 600 15px/1 var(--font-body);
+    min-height: 52px;
+    padding: 0 10px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--band);
+    z-index: 10;
+  }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* Choix du programme */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tab { min-height: 46px; font-size: 15px; padding: 0 4px; }
+  .tab[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+  /* Carte séance */
+  .stage {
+    --phase: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 14px 12px;
+  }
+  .stage[data-phase="ready"] { --phase: var(--ink); --on-phase: var(--surface); }
+  .stage[data-phase="warm"], .stage[data-phase="cool"], .stage[data-phase="done"] { --phase: var(--calm); }
+  .stage[data-phase="work"] { --phase: var(--effort); }
+  .stage[data-phase="rest"] { --phase: var(--rest); }
+
+  .stage-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .pill {
+    background: var(--phase);
+    color: var(--on-phase);
+    font: 600 12px/1 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 7px 11px;
+    border-radius: 999px;
+  }
+  .overall {
+    font: 500 13px/1 var(--font-mono);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .figure-wrap { position: relative; }
+  .figure {
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    max-height: 32vh;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--bg);
+    background: color-mix(in srgb, var(--phase) 8%, var(--bg));
+  }
+  .figure svg, .thumb svg { display: block; width: 100%; height: 100%; }
+  .banner {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--phase);
+    color: var(--on-phase);
+    font-weight: 600;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .limb {
+    fill: none;
+    stroke: var(--fig);
+    stroke-width: 7.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .limb.far { stroke: var(--fig-far); stroke-width: 6.5; }
+  .limb.torso { stroke-width: 11; }
+  .head { fill: var(--fig); }
+  .mat { fill: var(--mat); }
+  .tube { fill: none; stroke: var(--gear); stroke-width: 2.6; stroke-linecap: round; }
+  .bar-dot { fill: var(--gear); stroke: var(--fig); stroke-width: 1.6; }
+  .glow { fill: var(--phase, var(--effort)); opacity: 0.3; }
+  .stage .glow { animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 0.36; } 50% { opacity: 0.14; } }
+
+  .eyebrow {
+    margin: 14px 0 2px;
+    font: 500 12px/1.3 var(--font-mono);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ex-name {
+    margin: 0;
+    font: 700 clamp(24px, 7vw, 30px)/1.1 var(--font-display);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .zone { margin: 3px 0 0; font-size: 14px; color: var(--muted); }
+  .cue { margin: 8px 0 0; font-size: 15px; max-width: 48ch; }
+
+  .time {
+    margin-top: 12px;
+    font: 500 clamp(64px, 23vw, 96px)/1 var(--font-mono);
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--phase);
+  }
+  .bar {
+    height: 8px;
+    margin-top: 10px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .bar span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--phase);
+    transition: width 0.25s linear;
+  }
+  .subtime {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    min-height: 1.4em;
+  }
+  .subtime span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .controls button { white-space: nowrap; padding: 0 6px; }
+  #btnPrev, #btnNext { font-size: 14px; }
+  .primary {
+    background: var(--ink);
+    color: var(--surface);
+    border-color: var(--ink);
+    font-size: 17px;
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { min-height: 36px; font-size: 13px; border-radius: 999px; padding: 0 12px; }
+  .chip[aria-pressed="true"] { border-color: var(--ink); }
+  .linkbtn {
+    min-height: 36px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    text-decoration: underline;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  /* Réglages */
+  .settings { margin-top: 16px; }
+  .field { margin-bottom: 14px; }
+  .field-label {
+    display: block;
+    margin-bottom: 6px;
+    font: 500 12px/1.2 var(--font-mono);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .segs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg {
+    min-height: 58px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-align: center;
+  }
+  .seg small { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .seg[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .seg[aria-pressed="true"] small { color: inherit; opacity: 0.8; }
+  .hint { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+
+  /* Programme */
+  .plan h2 {
+    margin: 28px 0 10px;
+    font: 700 22px/1.1 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .plan ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .item {
+    display: grid;
+    grid-template-columns: minmax(88px, 30%) minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .item.is-current { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .thumb {
+    aspect-ratio: 2 / 1;
+    align-self: start;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .item .tag {
+    margin: 0;
+    font: 500 11px/1.3 var(--font-mono);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .item h3 { margin: 2px 0 0; font: 700 17px/1.15 var(--font-display); letter-spacing: -0.01em; }
+  .item .z { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .item .c { margin: 6px 0 0; font-size: 13.5px; }
+
+  .note {
+    margin-top: 24px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .note p { margin: 0 0 8px; max-width: 56ch; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage .glow { animation: none; }
+    .bar span { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="top">
+    <p class="kicker" id="kicker">Séance au sol · sans matériel</p>
+    <h1 id="pageTitle">Silhouette au sol</h1>
+  </header>
+
+  <div class="tabs" id="progTabs" role="group" aria-label="Programme">
+    <button type="button" class="tab" data-prog="deb" aria-pressed="false">Silhouette</button>
+    <button type="button" class="tab" data-prog="sil" aria-pressed="true">Silhouette au sol</button>
+    <button type="button" class="tab" data-prog="abs" aria-pressed="false">Abdos</button>
+    <button type="button" class="tab" data-prog="bar" aria-pressed="false">Barre</button>
+  </div>
+
+  <section class="stage" id="stage" data-phase="ready" aria-label="Séance en cours">
+    <div class="stage-head">
+      <span class="pill" id="pill">Prêt</span>
+      <span class="overall" id="overall">00:00 / 00:00</span>
+    </div>
+    <div class="figure-wrap">
+      <div class="figure" id="figure" role="img" aria-label="Schéma de l’exercice"></div>
+      <div class="banner" id="banner" role="status" hidden></div>
+    </div>
+    <p class="eyebrow" id="eyebrow"></p>
+    <h2 class="ex-name" id="exName"></h2>
+    <p class="zone" id="exZone"></p>
+    <p class="cue" id="exCue"></p>
+    <div class="time" id="time" aria-hidden="true">00:00</div>
+    <div class="bar" aria-hidden="true"><span id="barFill"></span></div>
+    <div class="subtime"><span id="nextUp"></span></div>
+    <div class="controls">
+      <button type="button" id="btnPrev">‹ Précédent</button>
+      <button type="button" id="btnMain" class="primary">Démarrer la séance</button>
+      <button type="button" id="btnNext">Passer ›</button>
+    </div>
+    <div class="foot">
+      <div class="chips">
+        <button type="button" class="chip" id="btnBeep" aria-pressed="true">Bips : oui</button>
+        <button type="button" class="chip" id="btnVoice" aria-pressed="true">Voix : oui</button>
+      </div>
+      <button type="button" class="linkbtn" id="btnStop" hidden>Arrêter la séance</button>
+    </div>
+  </section>
+
+  <section class="settings" id="settings" aria-label="Réglages de la séance">
+    <div class="field" id="fieldTypes" hidden>
+      <span class="field-label" id="lblTypes">Types d’exercices</span>
+      <div class="segs" role="group" aria-labelledby="lblTypes">
+        <button type="button" class="seg" data-type="cardio" aria-pressed="true"><span>Cardio</span><small>Sans saut</small></button>
+        <button type="button" class="seg" data-type="jambes" aria-pressed="true"><span>Jambes</span><small>Cuisses et fessiers</small></button>
+        <button type="button" class="seg" data-type="taille" aria-pressed="true"><span>Taille</span><small>Ventre et obliques</small></button>
+        <button type="button" class="seg" data-type="haut" aria-pressed="true"><span>Haut du corps</span><small>Bras et épaules</small></button>
+      </div>
+      <p class="hint" id="typesHint"></p>
+    </div>
+    <div class="field">
+      <span class="field-label" id="lblRounds">Nombre de tours</span>
+      <div class="segs" role="group" aria-labelledby="lblRounds">
+        <button type="button" class="seg" data-rounds="1" aria-pressed="false"><span>1 tour</span><small></small></button>
+        <button type="button" class="seg" data-rounds="2" aria-pressed="true"><span>2 tours</span><small></small></button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="field-label" id="lblRhythm">Rythme</span>
+      <div class="segs" role="group" aria-labelledby="lblRhythm">
+        <button type="button" class="seg" data-rhythm="soft" aria-pressed="false"><span>Doux</span><small>30 s / 30 s</small></button>
+        <button type="button" class="seg" data-rhythm="dyn" aria-pressed="true"><span>Dynamique</span><small>40 s / 20 s</small></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="plan" aria-labelledby="planTitle">
+    <h2 id="planTitle">Au programme</h2>
+    <ol id="list"></ol>
+  </section>
+
+  <aside class="note" id="note"></aside>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /*DATA-START*/
+  var W = 200, H = 100, Y0 = 40;
+  var FAR = [6, 0];
+
+  /* Poses du programme Silhouette */
+  var ccA = { head: [48, 80], sh: [68, 88], mid: [94, 97], hip: [120, 87], ne: [68, 106], nw: [68, 124], nk: [120, 122], na: [152, 123] };
+  var ccB = { head: [52, 96], sh: [68, 90], mid: [94, 74], hip: [120, 91], ne: [68, 106], nw: [68, 124], nk: [120, 122], na: [152, 123] };
+
+  var brA = { head: [32, 120], sh: [50, 122], hip: [92, 122], ne: [72, 123], nw: [92, 123], nk: [118, 98], na: [146, 123] };
+  var brB = { head: [32, 120], sh: [50, 121], hip: [92, 101], ne: [72, 123], nw: [92, 123], nk: [122, 94], na: [146, 123] };
+
+  var bkA = { head: [44, 98], sh: [62, 108], hip: [102, 121], ne: [60, 94], nw: [46, 100], nk: [110, 93], na: [138, 103], fk: [132, 117], fa: [162, 112] };
+  var bkB = { head: [47, 100], sh: [64, 110], hip: [102, 121], ne: [62, 96], nw: [49, 102], nk: [132, 117], na: [162, 112], fk: [110, 93], fa: [138, 103] };
+
+  var plA = { head: [50, 97], sh: [66, 100], hip: [122, 111], ne: [64, 122], nw: [40, 122], nk: [150, 116], na: [178, 122] };
+  var plB = { head: [50, 97], sh: [66, 100], hip: [122, 109], ne: [64, 122], nw: [40, 122], nk: [150, 115], na: [178, 122] };
+
+  var sdA = { head: [40, 114], sh: [60, 121], hip: [102, 121], ne: [68, 110], nw: [82, 121], fe: [46, 122], fw: [32, 120], nk: [130, 116], na: [160, 115], fk: [130, 121], fa: [160, 121] };
+  var sdB = { head: [40, 114], sh: [60, 121], hip: [102, 121], ne: [68, 110], nw: [82, 121], fe: [46, 122], fw: [32, 120], nk: [127, 98], na: [153, 78], fk: [130, 121], fa: [160, 121] };
+
+  var bdA = { head: [48, 84], sh: [68, 88], hip: [120, 88], ne: [68, 106], nw: [68, 124], fe: [74, 106], fw: [74, 124], nk: [120, 122], na: [152, 123], fk: [126, 122], fa: [158, 123] };
+  var bdB = { head: [44, 84], sh: [68, 88], hip: [120, 88], ne: [48, 88], nw: [28, 88], fe: [74, 106], fw: [74, 124], nk: [120, 122], na: [152, 123], fk: [150, 90], fa: [180, 92] };
+  var bdC = { head: [44, 84], sh: [68, 88], hip: [120, 88], ne: [68, 106], nw: [68, 124], fe: [54, 88], fw: [34, 88], nk: [150, 90], na: [180, 92], fk: [126, 122], fa: [158, 123] };
+
+  var lrA = { head: [36, 119], sh: [58, 121], hip: [100, 121], ne: [78, 122], nw: [96, 122], nk: [130, 119], na: [160, 117] };
+  var lrB = { head: [36, 119], sh: [58, 121], hip: [100, 121], ne: [78, 122], nw: [96, 122], nk: [102, 88], na: [104, 56] };
+
+  var spA = { head: [44, 114], sh: [64, 121], hip: [106, 121], ne: [46, 121], nw: [28, 121], nk: [136, 121], na: [166, 121] };
+  var spB = { head: [42, 103], sh: [64, 113], hip: [106, 121], ne: [46, 106], nw: [28, 98], nk: [136, 113], na: [166, 106] };
+
+  var rcA = { head: [36, 120], sh: [58, 121], hip: [100, 121], ne: [78, 122], nw: [96, 122], nk: [104, 89], na: [136, 92] };
+  var rcB = { head: [36, 120], sh: [58, 121], hip: [100, 112], ne: [78, 122], nw: [96, 122], nk: [86, 84], na: [118, 86] };
+
+  var flA = { head: [44, 110], sh: [60, 114], hip: [100, 121], ne: [80, 121], nw: [98, 121], nk: [130, 108], na: [160, 98], fk: [130, 119], fa: [160, 117] };
+  var flB = { head: [44, 110], sh: [60, 114], hip: [100, 121], ne: [80, 121], nw: [98, 121], nk: [130, 119], na: [160, 117], fk: [130, 108], fa: [160, 98] };
+
+  var cmA = { head: [54, 88], sh: [70, 92], hip: [122, 106], ne: [70, 108], nw: [70, 124], nk: [96, 104], na: [114, 121], fk: [150, 114], fa: [178, 122] };
+  var cmB = { head: [54, 88], sh: [70, 92], hip: [122, 106], ne: [70, 108], nw: [70, 124], nk: [150, 114], na: [178, 122], fk: [96, 104], fa: [114, 121] };
+
+  var chA = { head: [76, 113], sh: [92, 108], hip: [138, 108], ne: [70, 116], nw: [46, 121], nk: [112, 121], na: [148, 122] };
+  var chB = { head: [76, 111], sh: [92, 106], hip: [138, 106], ne: [70, 116], nw: [46, 121], nk: [112, 121], na: [148, 122] };
+
+  /* Poses du programme Abdos */
+  var crA = { head: [36, 119], sh: [58, 121], hip: [100, 121], ne: [46, 108], nw: [38, 116], nk: [126, 97], na: [154, 122] };
+  var crB = { head: [44, 94], sh: [62, 103], mid: [81, 115], hip: [100, 121], ne: [54, 88], nw: [46, 96], nk: [126, 97], na: [154, 122] };
+
+  var trA = { head: [36, 119], sh: [58, 121], hip: [100, 121], ne: [60, 104], nw: [62, 87], nk: [103, 89], na: [106, 56] };
+  var trB = { head: [44, 94], sh: [62, 103], mid: [81, 115], hip: [100, 121], ne: [74, 88], nw: [86, 72], nk: [103, 89], na: [106, 56] };
+
+  var dbA = { head: [36, 119], sh: [58, 121], hip: [100, 121], ne: [58, 103], nw: [58, 85], nk: [100, 86], na: [134, 86] };
+  var dbB = { head: [36, 119], sh: [58, 121], hip: [100, 121], ne: [58, 103], nw: [58, 85], nk: [134, 117], na: [168, 120], fe: [40, 124], fw: [20, 124], fk: [106, 86], fa: [140, 86] };
+  var dbC = { head: [36, 119], sh: [58, 121], hip: [100, 121], ne: [40, 124], nw: [20, 124], nk: [100, 86], na: [134, 86], fe: [64, 103], fw: [64, 85], fk: [140, 117], fa: [174, 120] };
+
+  var hoA = { head: [52, 108], sh: [64, 112], mid: [84, 119.5], hip: [104, 121], ne: [46, 107], nw: [28, 102], nk: [137, 116], na: [170, 111] };
+  var hoB = { head: [54, 110], sh: [66, 114], mid: [85, 120.5], hip: [104, 121], ne: [48, 109], nw: [30, 104], nk: [137, 118], na: [170, 114] };
+
+  var skA = { head: [46, 96], sh: [62, 101], hip: [114, 110], ne: [62, 121], nw: [53, 122], nk: [146, 116], na: [178, 122], fe: [64, 83], fw: [64, 65] };
+  var skB = { head: [46, 96], sh: [62, 101], hip: [114, 118], ne: [62, 121], nw: [53, 122], nk: [146, 119], na: [178, 122], fe: [64, 83], fw: [64, 65] };
+
+  var sxA = { head: [54, 93], sh: [68, 105], hip: [112, 121], ne: [68, 122], nw: [46, 122], nk: [146, 121], na: [180, 121] };
+  var sxB = { head: [54, 91], sh: [68, 103], hip: [112, 121], ne: [68, 122], nw: [46, 122], nk: [146, 121], na: [180, 121] };
+
+  /* Poses du programme Barre : personne debout de profil, barre vue par le bout (un point) et tube tendu */
+  var UA = 19, FA = 19;
+  function dirv(a) { var r = a * Math.PI / 180; return [Math.sin(r), Math.cos(r)]; }
+  function mixv(a, b, u) { return a + (b - a) * u; }
+  function sweep(n, fn) { var out = [], i; for (i = 0; i < n; i++) out.push(fn(i / (n - 1))); return out; }
+  function ring(n, fn) { var out = [], i; for (i = 0; i < n; i++) out.push(fn(i * 360 / n)); return out; }
+  function stand(a1, a2, o) {
+    o = o || {};
+    var sh = o.sh || [100, 51];
+    var u = dirv(a1), f = dirv(a2);
+    var ne = [sh[0] + UA * u[0], sh[1] + UA * u[1]];
+    var nw = [ne[0] + FA * f[0], ne[1] + FA * f[1]];
+    return { head: o.head || [102, 40], sh: sh, hip: [100, 79], ne: ne, nw: nw, nk: [100, 100], na: [100, 121],
+             br: o.br || nw, tb: o.tb || [101, 122] };
+  }
+  function wristPose(u) {
+    var p = stand(0, 90);
+    var f = mixv(35, -55, u) * Math.PI / 180;
+    p.br = [p.nw[0] + 7 * Math.cos(f), p.nw[1] + 7 * Math.sin(f)];
+    return p;
+  }
+  var fpA = { head: [36, 119], sh: [58, 121], hip: [100, 121], ne: [60, 122], nw: [61, 103], nk: [126, 97], na: [154, 122], tb: [46, 125] };
+  var fpM = { head: [36, 119], sh: [58, 121], hip: [100, 121], ne: [59.5, 113], nw: [61, 94], nk: [126, 97], na: [154, 122], tb: [46, 125] };
+  var fpB = { head: [36, 119], sh: [58, 121], hip: [100, 121], ne: [59, 103], nw: [60, 84], nk: [126, 97], na: [154, 122], tb: [46, 125] };
+
+  /* Poses du programme Silhouette debout : figure paramétrée, de profil ou de face */
+  var TH = 21, TO = 28, HIPS = [-25, 50], HEADA = [150, -69];
+  function limb(a, b, l1, l2, s) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.sqrt(dx * dx + dy * dy) || 0.001;
+    var ux = dx / d, uy = dy / d, m = Math.min(d, l1 + l2 - 0.01);
+    var k = (m * m + l1 * l1 - l2 * l2) / (2 * m);
+    var h = Math.sqrt(Math.max(0, l1 * l1 - k * k));
+    return [[a[0] + ux * k + uy * h * s, a[1] + uy * k - ux * h * s], [a[0] + ux * m, a[1] + uy * m]];
+  }
+  function seg2(a, ang, l1, l2) {
+    var u = dirv(ang[0]), f = dirv(ang[1]);
+    var j = [a[0] + l1 * u[0], a[1] + l1 * u[1]];
+    return [j, [j[0] + l2 * f[0], j[1] + l2 * f[1]]];
+  }
+  function P(o) {
+    o = o || {};
+    var L = o.lean || 0, r = L * Math.PI / 180, off = o.front ? 0 : 4;
+    var hip = o.hip || [100, 79];
+    var sh = [hip[0] + TO * Math.sin(r), hip[1] - TO * Math.cos(r)];
+    var hd = o.front ? [0, -11.5] : [2, -11];
+    var head = [sh[0] + hd[0] * Math.cos(r) - hd[1] * Math.sin(r), sh[1] + hd[0] * Math.sin(r) + hd[1] * Math.cos(r)];
+    var rel = o.rel ? L : 0;
+    function arm(ang, hand, sgn) {
+      if (hand) return limb(sh, hand, UA, FA, sgn);
+      return seg2(sh, [ang[0] - rel, ang[1] - rel], UA, FA);
+    }
+    function leg(ang, foot, sgn) {
+      if (ang) return seg2(hip, ang, TH, TH);
+      return limb(hip, foot || [100, 121], TH, TH, sgn);
+    }
+    var ar = arm(o.a || [0, 0], o.h, o.es || -1);
+    var lg = leg(o.l, o.f, 1);
+    var p = { head: head, sh: sh, hip: hip, ne: ar[0], nw: ar[1], nk: lg[0], na: lg[1] };
+    if (o.fa || o.fh) {
+      var fr = arm(o.fa || [0, 0], o.fh, o.fes || o.es || -1);
+      p.fe = [fr[0][0] + off, fr[0][1]]; p.fw = [fr[1][0] + off, fr[1][1]];
+    }
+    if (o.fl || o.ff) {
+      var fg = leg(o.fl, o.ff, o.front ? -1 : 1);
+      p.fk = [fg[0][0] + off, fg[0][1]]; p.fa = [fg[1][0] + off, fg[1][1]];
+    }
+    return p;
+  }
+  function alt(n, fn) {
+    return sweep(n, function (u) { var v = 2 * u - 1; return fn(Math.max(0, v), Math.max(0, -v)); });
+  }
+
+  var EX = [
+    { id: "catcow", name: "Chat-vache", say: "Chat vache", zone: "Dos et colonne, mobilité",
+      cue: "À quatre pattes, creuser le dos en inspirant, l’arrondir en expirant. Mouvement lent et fluide.",
+      beat: 2.2, target: ["sh", "hip", 0.5], frames: [ccA, ccB] },
+    { id: "bridge", name: "Pont fessier", zone: "Fessiers et arrière des cuisses",
+      cue: "Allongé sur le dos, pieds à plat. Monter le bassin en serrant les fessiers, puis redescendre doucement.",
+      beat: 1.7, target: ["hip", "hip", 0], frames: [brA, brB] },
+    { id: "bike", name: "Vélo abdominal", zone: "Abdominaux et obliques",
+      cue: "Mains derrière la tête, rapprocher un coude du genou opposé, puis alterner. Rythme lent, sans tirer sur la nuque.",
+      beat: 1.1, target: ["sh", "hip", 0.55], frames: [bkA, bkB] },
+    { id: "plank", name: "Planche sur les avant-bras", zone: "Gainage du ventre et du dos",
+      cue: "Avant-bras au sol, corps aligné de la tête aux talons. Respirer calmement, sans creuser le dos.",
+      beat: 2.6, target: ["sh", "hip", 0.6], frames: [plA, plB] },
+    { id: "side", half: true, name: "Levée de jambe latérale", zone: "Hanches et cuisses",
+      cue: "Couché sur le côté, monter la jambe du dessus sans bouger le bassin. Changer de côté à mi-temps.",
+      beat: 1.8, target: ["hip", "nk", 0.4], frames: [sdA, sdB] },
+    { id: "birddog", name: "Bird-dog", say: "Bras et jambe opposés", zone: "Dos, ventre et équilibre",
+      cue: "À quatre pattes, tendre un bras et la jambe opposée, puis alterner. Garder le dos plat.",
+      beat: 1.6, target: ["sh", "hip", 0.5], frames: [bdA, bdB, bdA, bdC] },
+    { id: "legraise", name: "Levées de jambes", zone: "Bas du ventre",
+      cue: "Dos plaqué au sol, jambes tendues. Monter à la verticale, redescendre sans poser les talons.",
+      beat: 2.0, target: ["sh", "hip", 0.8], frames: [lrA, lrB] },
+    { id: "superman", name: "Superman", zone: "Bas du dos et fessiers",
+      cue: "Sur le ventre, bras tendus devant. Décoller poitrine et jambes de quelques centimètres, regard vers le sol.",
+      beat: 2.0, target: ["sh", "hip", 0.5], frames: [spA, spB] },
+    { id: "revcrunch", name: "Crunch inversé", zone: "Bas du ventre",
+      cue: "Genoux fléchis au-dessus des hanches. Décoller légèrement le bassin vers la poitrine, sans élan.",
+      beat: 1.8, target: ["sh", "hip", 0.85], frames: [rcA, rcB] },
+    { id: "flutter", name: "Ciseaux", zone: "Bas du ventre et cuisses",
+      cue: "Jambes tendues, petits battements alternés vers le haut et le bas. Bas du dos collé au sol.",
+      beat: 0.45, target: ["sh", "hip", 0.85], frames: [flA, flB] },
+    { id: "climber", name: "Mountain climbers lents", say: "Grimpeur lent", zone: "Cardio doux, tout le corps",
+      cue: "En appui sur les mains, ramener un genou vers la poitrine puis l’autre. Rythme régulier, sans sauter.",
+      beat: 0.8, target: ["sh", "hip", 0.5], frames: [cmA, cmB] },
+    { id: "child", name: "Posture de l’enfant", zone: "Étirement du dos et des hanches",
+      cue: "Assis sur les talons, front vers le sol, bras tendus devant. Respirer profondément.",
+      beat: 2.8, target: ["sh", "hip", 0.5], frames: [chA, chB] },
+
+    { id: "crunch", name: "Crunch", zone: "Haut des abdominaux",
+      cue: "Allongé, genoux fléchis, mains derrière la tête. Décoller les épaules du sol en soufflant, puis redescendre sans poser la tête.",
+      beat: 1.5, target: ["sh", "hip", 0.55], frames: [crA, crB] },
+    { id: "toereach", name: "Crunch jambes en l’air", zone: "Haut des abdominaux",
+      cue: "Jambes à la verticale, bras tendus vers les pieds. Décoller les épaules en soufflant, sans tirer sur la nuque.",
+      beat: 1.6, target: ["sh", "hip", 0.55], frames: [trA, trB] },
+    { id: "deadbug", name: "Dead bug", say: "Insecte mort", zone: "Abdominaux profonds",
+      cue: "Genoux au-dessus des hanches, bras vers le plafond. Descendre un bras et la jambe opposée, puis alterner. Bas du dos plaqué au sol.",
+      beat: 1.7, target: ["sh", "hip", 0.6], frames: [dbA, dbB, dbA, dbC] },
+    { id: "hollow", name: "Gainage bateau", zone: "Tout le ventre",
+      cue: "Dos plaqué au sol, bras tendus derrière la tête, jambes tendues et décollées. Garder le bas du dos collé au sol.",
+      beat: 1.8, target: ["sh", "hip", 0.5], frames: [hoA, hoB] },
+    { id: "sideplank", half: true, name: "Planche latérale", zone: "Obliques",
+      cue: "Sur un avant-bras, corps aligné. Descendre la hanche vers le sol puis remonter. Changer de côté à mi-temps.",
+      beat: 1.6, target: ["sh", "hip", 0.65], frames: [skA, skB] },
+    { id: "sphinx", name: "Posture du sphinx", zone: "Étirement des abdominaux",
+      cue: "Sur le ventre, appui sur les avant-bras, poitrine relevée. Respirer lentement, épaules loin des oreilles.",
+      beat: 2.8, target: ["sh", "hip", 0.6], frames: [sxA, sxB] },
+
+    { id: "armcircles", mode: "cycle", z: 1.3, vy: 6, name: "Cercles de bras", zone: "Épaules, mobilité",
+      cue: "Debout, bras tendus, dessiner de grands cercles lents avec les deux bras, sans cambrer le dos.",
+      beat: 0.35, target: ["sh", "sh", 0], frames: ring(12, function (a) { return stand(a, a); }) },
+    { id: "bcurl", gear: true, mode: "path", z: 1.3, vy: 6, name: "Curl biceps", zone: "Biceps",
+      cue: "Debout sur les tubes, barre en prise paumes vers le haut, coudes collés au corps. Monter la barre vers les épaules, puis redescendre lentement.",
+      beat: 1.6, target: ["sh", "ne", 0.55], frames: sweep(7, function (u) { return stand(5, mixv(15, 150, u)); }) },
+    { id: "brevcurl", gear: true, mode: "path", z: 1.3, vy: 6, name: "Curl inversé", zone: "Avant-bras et biceps",
+      cue: "Même position, mais barre en prise paumes vers le bas. Monter la barre sans bouger les coudes, redescendre lentement.",
+      beat: 1.6, target: ["ne", "nw", 0.4], frames: sweep(7, function (u) { return stand(10, mixv(20, 140, u)); }) },
+    { id: "bwrist", gear: true, mode: "path", z: 1.3, vy: 6, name: "Curl de poignets", zone: "Avant-bras",
+      cue: "Coudes le long du corps, avant-bras à l’horizontale. Seuls les poignets bougent : monter la barre en fléchissant les poignets, puis relâcher.",
+      beat: 1.0, target: ["ne", "nw", 0.5], frames: sweep(5, wristPose) },
+    { id: "bpress", gear: true, mode: "path", z: 1.3, vy: 6, name: "Développé épaules", zone: "Épaules",
+      cue: "Barre à hauteur d’épaules, tubes sous les pieds. Pousser la barre au-dessus de la tête, bras tendus, sans cambrer.",
+      beat: 1.8, target: ["sh", "sh", 0], frames: sweep(7, function (u) { return stand(mixv(35, 170, u), mixv(180, 176, u), { head: [98, 41] }); }) },
+    { id: "brow", gear: true, mode: "path", z: 1.3, vy: 6, name: "Rowing menton", zone: "Épaules et trapèzes",
+      cue: "Barre devant les cuisses. Monter la barre le long du corps jusqu’au menton, coudes vers le haut, puis redescendre.",
+      beat: 1.6, target: ["sh", "sh", 0], frames: sweep(7, function (u) { return stand(mixv(0, 105, u), mixv(0, -45, u)); }) },
+    { id: "bfront", gear: true, mode: "path", z: 1.3, vy: 6, name: "Élévations frontales", zone: "Avant des épaules",
+      cue: "Bras tendus, monter la barre devant soi jusqu’à hauteur d’épaules, puis redescendre sans élan.",
+      beat: 1.6, target: ["sh", "ne", 0.2], frames: sweep(7, function (u) { return stand(mixv(5, 95, u), mixv(5, 95, u)); }) },
+    { id: "bshrug", gear: true, mode: "path", z: 1.3, vy: 6, name: "Haussements d’épaules", zone: "Trapèzes et épaules",
+      cue: "Barre devant les cuisses, bras tendus. Monter les épaules vers les oreilles, marquer une pause, relâcher.",
+      beat: 1.2, target: ["sh", "sh", 0], frames: sweep(3, function (u) { return stand(0, 0, { sh: [100, mixv(51, 45, u)] }); }) },
+    { id: "btriceps", gear: true, mode: "path", z: 1.3, vy: 6, name: "Extension triceps", say: "Extension des triceps", zone: "Triceps",
+      cue: "Barre au-dessus de la tête, coudes près des oreilles. Plier les coudes pour descendre la barre derrière la tête, puis tendre les bras.",
+      beat: 1.8, target: ["sh", "ne", 0.6], frames: sweep(7, function (u) { return stand(178, mixv(-30, -182, u), { head: [99, 41] }); }) },
+    { id: "bfloor", gear: true, mode: "path", name: "Développé couché au sol", zone: "Pectoraux et triceps",
+      cue: "Allongé sur le dos, genoux fléchis, tubes passés sous les épaules. Pousser la barre à la verticale au-dessus de la poitrine, puis redescendre jusqu’aux coudes au sol.",
+      beat: 1.6, target: ["sh", "hip", 0.12], frames: [fpA, fpM, fpB] },
+    { id: "bchest", gear: true, mode: "path", z: 1.3, vy: 6, name: "Développé pectoraux debout", zone: "Pectoraux et épaules",
+      cue: "Tubes passés dans le dos, barre à hauteur de la poitrine. Pousser la barre droit devant soi, bras tendus, puis revenir lentement.",
+      beat: 1.6, target: ["sh", "hip", 0.1], frames: sweep(7, function (u) { return stand(mixv(-60, 88, u), mixv(88, 90, u), { tb: [92, 53] }); }) },
+    { id: "pecstretch", mode: "path", z: 1.3, vy: 6, name: "Étirement des pectoraux", zone: "Pectoraux et épaules",
+      cue: "Debout, mains jointes derrière le dos, bras tendus. Remonter doucement les mains et ouvrir la poitrine. Respirer profondément.",
+      beat: 2.8, target: ["sh", "sh", 0], frames: sweep(5, function (u) { return stand(mixv(-12, -40, u), mixv(-12, -40, u)); }) },
+
+    { id: "dmarch", mode: "path", z: 1.3, vy: 6, name: "Marche sur place", zone: "Échauffement de tout le corps",
+      cue: "Marcher sur place en balançant les bras, dos droit. Augmenter peu à peu l’amplitude.",
+      beat: 0.6, target: ["sh", "hip", 0.5],
+      frames: alt(9, function (p, q) { return P({ l: [45 * p, -15 * p], fl: [45 * q, -15 * q], a: [25 * (q - p), 25 * (q - p) + 35], fa: [25 * (p - q), 25 * (p - q) + 35] }); }) },
+
+    { id: "dknees", mode: "path", z: 1.3, vy: 6, name: "Montées de genoux", zone: "Cardio, cuisses et ventre",
+      cue: "Monter les genoux à hauteur de hanches en alternance, sans sauter, en balançant les bras. Rythme soutenu.",
+      beat: 0.5, target: ["hip", "nk", 0.3],
+      frames: alt(9, function (p, q) { return P({ l: [85 * p, -5 * p], fl: [85 * q, -5 * q], a: [35 * (q - p), 35 * (q - p) + 80], fa: [35 * (p - q), 35 * (p - q) + 80] }); }) },
+    { id: "dheels", mode: "path", z: 1.3, vy: 6, name: "Talons-fesses", zone: "Cardio, arrière des cuisses",
+      cue: "Ramener un talon vers la fesse, puis l’autre, sans sauter. Garder le buste droit.",
+      beat: 0.5, target: ["hip", "nk", 0.6],
+      frames: alt(9, function (p, q) { return P({ l: [-5 * p, -115 * p], fl: [-5 * q, -115 * q], a: [20 * (q - p), 20 * (q - p) + 80], fa: [20 * (p - q), 20 * (p - q) + 80] }); }) },
+    { id: "dbox", mode: "path", z: 1.3, vy: 6, name: "Boxe dans le vide", zone: "Cardio, bras et épaules",
+      cue: "Pieds décalés, poings devant le menton. Enchaîner des directs du bras gauche puis du bras droit, ventre serré.",
+      beat: 0.45, target: ["sh", "sh", 0],
+      frames: alt(9, function (p, q) { return P({ hip: [100, 82], f: [110, 121], ff: [88, 121], lean: 6, a: [40 + 50 * p, 150 - 60 * p], fa: [40 + 50 * q, 150 - 60 * q] }); }) },
+    { id: "dski", mode: "path", z: 1.3, vy: 6, name: "Ski de fond sur place", zone: "Cardio, jambes et dos",
+      cue: "Monter les bras devant soi, puis les ramener loin derrière en fléchissant les genoux et en penchant le buste. Enchaîner sans pause.",
+      beat: 0.8, target: ["sh", "hip", 0.5],
+      frames: sweep(7, function (u) { return P({ hip: [mixv(100, 95, u), mixv(79, 88, u)], lean: mixv(3, 28, u), a: [mixv(125, -45, u), mixv(135, -35, u)] }); }) },
+    { id: "dkick", mode: "path", z: 1.3, vy: 6, name: "Coups de pied avant", zone: "Cardio, cuisses et ventre",
+      cue: "Poings en garde, lancer une jambe tendue devant soi à hauteur de hanche, puis l’autre. Mouvement contrôlé.",
+      beat: 0.8, target: ["hip", "nk", 0.3],
+      frames: alt(9, function (p, q) { return P({ lean: -6 * (p + q), l: [72 * p, 72 * p], fl: [72 * q, 72 * q], a: [30, 140], fa: [30, 140] }); }) },
+
+    { id: "dsquat", mode: "path", z: 1.3, vy: 6, name: "Squat", zone: "Cuisses et fessiers",
+      cue: "Pieds écartés largeur de bassin. Descendre les fesses vers l’arrière comme pour s’asseoir, bras devant, puis remonter. Talons au sol.",
+      beat: 1.6, target: ["hip", "nk", 0.4],
+      frames: sweep(7, function (u) { return P({ hip: [mixv(100, 90, u), mixv(79, 100, u)], lean: mixv(0, 35, u), a: [mixv(0, 85, u), mixv(0, 85, u)] }); }) },
+    { id: "dlunge", mode: "path", z: 1.3, vy: 6, name: "Fentes arrière alternées", zone: "Cuisses et fessiers",
+      cue: "Mains sur les hanches, reculer un pied et fléchir les deux genoux, puis revenir. Alterner les jambes, buste droit.",
+      beat: 1.8, target: ["hip", "nk", 0.4],
+      frames: alt(9, function (p, q) { var m = p + q; return P({ hip: [100 - 9 * m, 79 + 15 * m], lean: 4 * m, a: HIPS, f: [100 - 36 * p, 121], ff: [100 - 36 * q, 121] }); }) },
+    { id: "dkickback", half: true, mode: "path", z: 1.3, vy: 6, name: "Extension de jambe arrière", zone: "Fessiers",
+      cue: "Buste légèrement penché, tendre une jambe vers l’arrière en serrant la fesse, puis revenir. Se tenir à un meuble si besoin. Changer de jambe à mi-temps.",
+      beat: 1.2, target: ["hip", "hip", 0],
+      frames: sweep(7, function (u) { return P({ lean: 12 + 6 * u, a: HIPS, l: [-42 * u, -47 * u], fl: [0, 0] }); }) },
+    { id: "dgm", mode: "path", z: 1.3, vy: 6, name: "Bascule du buste", zone: "Arrière des cuisses, fessiers et bas du dos",
+      cue: "Mains derrière la tête, genoux à peine fléchis. Pencher le buste vers l’avant, dos plat, en reculant les fesses, puis se redresser.",
+      beat: 1.7, target: ["hip", "nk", 0.3],
+      frames: sweep(7, function (u) { return P({ hip: [mixv(100, 91, u), mixv(79, 81, u)], lean: mixv(0, 68, u), rel: true, a: HEADA }); }) },
+    { id: "dcalf", mode: "path", z: 1.3, vy: 6, name: "Montées sur pointes", zone: "Mollets",
+      cue: "Mains sur les hanches, monter sur la pointe des pieds, marquer une pause, redescendre lentement.",
+      beat: 1.0, target: ["nk", "na", 0.5],
+      frames: sweep(5, function (u) { return P({ hip: [100, 79 - 6 * u], a: HIPS, f: [100, 121 - 6 * u] }); }) },
+
+    { id: "dcrunch", mode: "path", z: 1.3, vy: 6, name: "Genou-coude debout", zone: "Ventre et obliques",
+      cue: "Mains derrière la tête. Monter un genou en penchant le buste pour rapprocher les coudes, puis alterner.",
+      beat: 1.0, target: ["sh", "hip", 0.6],
+      frames: alt(9, function (p, q) { return P({ lean: 18 * (p + q), rel: true, a: HEADA, l: [95 * p, 5 * p], fl: [95 * q, 5 * q] }); }) },
+    { id: "dside", front: true, mode: "path", z: 1.3, vy: 6, name: "Inclinaisons latérales", zone: "Taille et obliques",
+      cue: "Pieds écartés. Pencher le buste sur un côté en passant le bras opposé au-dessus de la tête, puis de l’autre côté. Sans pencher vers l’avant.",
+      beat: 1.6, target: ["sh", "hip", 0.6],
+      frames: alt(9, function (p, q) { return P({ front: true, lean: 20 * (p - q), f: [112, 121], ff: [88, 121], a: [8 + 150 * q, 8 + 175 * q], fa: [-(8 + 150 * p), -(8 + 175 * p)] }); }) },
+    { id: "dchop", front: true, half: true, mode: "path", z: 1.3, vy: 6, name: "Bûcheron", zone: "Taille, ventre et épaules",
+      cue: "Mains jointes, partir du haut d’un côté et descendre en diagonale vers le genou opposé en fléchissant un peu les jambes. Changer de côté à mi-temps.",
+      beat: 1.3, target: ["sh", "hip", 0.6],
+      frames: sweep(7, function (u) { var hh = [mixv(124, 82, u), mixv(30, 92, u)]; return P({ front: true, hip: [100, 79 + 5 * u], lean: mixv(14, -12, u), f: [112, 121], ff: [88, 121], h: hh, fh: hh, es: -1, fes: 1 }); }) },
+    { id: "dpull", mode: "path", z: 1.3, vy: 6, name: "Tirage bras-genou", zone: "Ventre et dos",
+      cue: "Bras tendus au-dessus de la tête. Tirer les coudes vers le bas en montant un genou, puis alterner les genoux.",
+      beat: 1.0, target: ["sh", "hip", 0.6],
+      frames: alt(9, function (p, q) { var m = p + q; return P({ lean: 6 * m, a: [175 - 115 * m, 178 - 28 * m], l: [90 * p, 5 * p], fl: [90 * q, 5 * q] }); }) },
+    { id: "dtoe", mode: "path", z: 1.3, vy: 6, name: "Balancier jambe tendue", zone: "Ventre et cuisses",
+      cue: "Lancer une jambe tendue devant soi et aller toucher le pied avec la main opposée, puis alterner. Dos le plus droit possible.",
+      beat: 1.1, target: ["sh", "hip", 0.7],
+      frames: alt(9, function (p, q) { return P({ lean: 10 * (p + q), l: [75 * p, 75 * p], fl: [75 * q, 75 * q], a: [85 * q - 20 * p, 85 * q - 20 * p], fa: [85 * p - 20 * q, 85 * p - 20 * q] }); }) },
+
+    { id: "dwall", wall: 151, mode: "path", z: 1.3, vy: 6, name: "Pompes contre un mur", zone: "Pectoraux, bras et épaules",
+      cue: "Mains à plat sur un mur ou un bureau stable, corps bien droit. Fléchir les coudes pour approcher la poitrine, puis repousser.",
+      beat: 1.6, target: ["sh", "hip", 0.1],
+      frames: sweep(7, function (u) { var L = mixv(18, 32, u), r = L * Math.PI / 180; return P({ hip: [96 + 42 * Math.sin(r), 121 - 42 * Math.cos(r)], lean: L, f: [96, 121], h: [149, 58], fh: [145, 58], es: -1 }); }) },
+    { id: "dangel", front: true, mode: "path", z: 1.3, vy: 6, name: "Ange debout", zone: "Épaules et haut du dos",
+      cue: "Coudes à hauteur d’épaules, mains vers le haut. Tendre les bras en Y au-dessus de la tête, puis redescendre en serrant les omoplates.",
+      beat: 1.6, target: ["sh", "sh", 0],
+      frames: sweep(7, function (u) { var a1 = mixv(100, 150, u), a2 = mixv(180, 152, u); return P({ front: true, f: [108, 121], ff: [92, 121], a: [a1, a2], fa: [-a1, -a2] }); }) },
+    { id: "drow", mode: "path", z: 1.3, vy: 6, name: "Tirage coudes arrière", zone: "Haut du dos et arrière des épaules",
+      cue: "Bras tendus devant soi. Tirer les coudes loin vers l’arrière en serrant les omoplates, puis retendre les bras.",
+      beat: 1.3, target: ["sh", "hip", 0.15],
+      frames: sweep(7, function (u) { return P({ lean: 8, a: [mixv(88, -55, u), mixv(92, 75, u)] }); }) },
+    { id: "dtri", mode: "path", z: 1.3, vy: 6, name: "Extensions triceps", say: "Extensions des triceps", zone: "Arrière des bras",
+      cue: "Buste penché, dos plat, coudes hauts le long du corps. Tendre les avant-bras vers l’arrière, puis revenir.",
+      beat: 1.2, target: ["sh", "ne", 0.7],
+      frames: sweep(7, function (u) { return P({ hip: [95, 84], lean: 45, a: [-60, mixv(20, -62, u)] }); }) },
+
+    { id: "dfold", mode: "path", z: 1.3, vy: 6, name: "Flexion avant debout", zone: "Étirement du dos et de l’arrière des cuisses",
+      cue: "Enrouler le buste vers l’avant et laisser pendre les bras et la tête. Genoux légèrement fléchis si besoin. Respirer profondément.",
+      beat: 2.8, target: ["hip", "nk", 0.5],
+      frames: sweep(5, function (u) { return P({ hip: [95, 80], lean: mixv(90, 108, u), a: [-5, -25] }); }) }
+  ];
+
+  var CATS = [
+    { key: "cardio", label: "Cardio", ex: ["dknees", "dheels", "dbox", "dski", "dkick"] },
+    { key: "jambes", label: "Jambes", ex: ["dsquat", "dlunge", "dkickback", "dgm", "dcalf"] },
+    { key: "taille", label: "Taille", ex: ["dcrunch", "dside", "dchop", "dpull", "dtoe"] },
+    { key: "haut", label: "Haut du corps", ex: ["dwall", "dangel", "drow", "dtri", "armcircles"] }
+  ];
+
+  var PROGRAMS = {
+    deb: {
+      title: "Silhouette debout",
+      kicker: "Debout · sans tapis ni matériel",
+      warm: "dmarch",
+      cats: true,
+      cool: "dfold",
+      notes: [
+        "Tous les exercices se font debout, sans tapis, sans matériel et sans saut : une chambre d’hôtel suffit. Pour les pompes, prendre appui sur un mur ou un bureau stable.",
+        "Aucun exercice ne permet de perdre la graisse d’une zone précise. Se tenir à un meuble pour les exercices d’équilibre et s’arrêter en cas de douleur."
+      ]
+    },
+    sil: {
+      title: "Silhouette au sol",
+      kicker: "Séance au sol · sans matériel",
+      warm: "catcow",
+      main: ["bridge", "bike", "plank", "side", "birddog", "legraise", "superman", "revcrunch", "flutter", "climber"],
+      cool: "child",
+      notes: [
+        "Ces mouvements se font sans charge et sollicitent peu les muscles. Pour affiner la silhouette, la régularité (plusieurs séances par semaine), un peu de marche en plus et l’alimentation comptent davantage que l’exercice lui-même.",
+        "Aucun exercice ne permet de perdre la graisse d’une zone précise. Éviter de tirer sur la nuque et s’arrêter en cas de douleur."
+      ]
+    },
+    abs: {
+      title: "Abdos au sol",
+      kicker: "Abdominaux · sans matériel",
+      warm: "catcow",
+      main: ["crunch", "bike", "toereach", "revcrunch", "deadbug", "legraise", "flutter", "hollow", "plank", "sideplank"],
+      cool: "sphinx",
+      notes: [
+        "Ce programme renforce la sangle abdominale. Il ne fait pas disparaître à lui seul la graisse du ventre, qui dépend surtout de l’alimentation et de l’activité de la semaine.",
+        "Garder le bas du dos au contact du sol sur les exercices allongés, souffler pendant l’effort, et s’arrêter en cas de douleur au dos ou à la nuque. Le premier exercice du programme Silhouette au sol, le chat-vache, sert aussi d’échauffement ici."
+      ]
+    },
+    bar: {
+      title: "Haut du corps à la barre",
+      kicker: "Barre et tubes · bras, épaules, pectoraux",
+      warm: "armcircles",
+      main: ["bcurl", "brevcurl", "bwrist", "bpress", "brow", "bfront", "bshrug", "btriceps", "bfloor", "bchest"],
+      cool: "pecstretch",
+      notes: [
+        "Mettre les pieds dans les boucles (ou se tenir debout sur les tubes) et tenir la barre à deux mains. Commencer avec un seul tube, puis passer aux deux quand le mouvement devient facile.",
+        "Avant chaque séance, vérifier l’état des tubes et des mousquetons. Ne jamais lâcher la barre sous tension, et s’arrêter en cas de douleur à l’épaule, au coude ou au poignet."
+      ]
+    }
+  };
+  /*DATA-END*/
+
+  /*ENGINE-START*/
+  var JOINTS = ["head", "sh", "hip", "mid", "ne", "nw", "nk", "na", "fe", "fw", "fk", "fa", "br", "tb"];
+  var byId = {};
+
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
+
+  function resolvePose(p) {
+    var r = {};
+    r.head = p.head; r.sh = p.sh; r.hip = p.hip;
+    r.ne = p.ne; r.nw = p.nw; r.nk = p.nk; r.na = p.na;
+    r.fe = p.fe || add(p.ne, FAR);
+    r.fw = p.fw || add(p.nw, FAR);
+    r.fk = p.fk || add(p.nk, FAR);
+    r.fa = p.fa || add(p.na, FAR);
+    r.mid = p.mid || [(p.sh[0] + p.hip[0]) / 2, (p.sh[1] + p.hip[1]) / 2];
+    r.br = p.br || p.nw;
+    r.tb = p.tb || p.na;
+    return r;
+  }
+
+  function prepare() {
+    EX.forEach(function (ex) {
+      byId[ex.id] = ex;
+      ex.frames = ex.frames.map(resolvePose);
+      var mn = 1e9, mx = -1e9;
+      ex.frames.forEach(function (f) {
+        JOINTS.forEach(function (k) {
+          var x = f[k][0];
+          if (x < mn) mn = x;
+          if (x > mx) mx = x;
+        });
+      });
+      ex.z = ex.z || 1;
+      ex.vy = ex.vy === undefined ? Y0 : ex.vy;
+      ex.vx = (mn + mx) / 2 - (W * ex.z) / 2;
+    });
+    CATS.forEach(function (c) { c.ex.forEach(function (id) { byId[id].cat = c.label; }); });
+    return EX;
+  }
+
+  function composeMain(types) {
+    var sel = CATS.filter(function (c) { return !types || types.indexOf(c.key) !== -1; });
+    if (!sel.length) sel = CATS;
+    var k = sel.length, out = [], i, c;
+    for (i = 0; i < 10; i++) {
+      c = sel[i % k];
+      out.push(c.ex[Math.floor(i / k) % c.ex.length]);
+    }
+    return out;
+  }
+
+  function getProg(key, types) {
+    var p = PROGRAMS[key] || PROGRAMS.sil;
+    var ids = p.cats ? composeMain(types) : p.main;
+    return {
+      key: key,
+      def: p,
+      warm: byId[p.warm],
+      main: ids.map(function (id) { return byId[id]; }),
+      cool: byId[p.cool]
+    };
+  }
+
+  function lerpPose(a, b, t) {
+    var o = {};
+    for (var i = 0; i < JOINTS.length; i++) {
+      var k = JOINTS[i];
+      o[k] = [a[k][0] + (b[k][0] - a[k][0]) * t, a[k][1] + (b[k][1] - a[k][1]) * t];
+    }
+    return o;
+  }
+
+  function poseAt(frames, t, beat, mode) {
+    var n = frames.length;
+    if (n === 1) return frames[0];
+    if (mode === "path") {
+      var cp = (t / (2 * beat)) % 1;
+      var up = (1 - Math.cos(2 * Math.PI * cp)) / 2 * (n - 1);
+      var ip = Math.min(n - 2, Math.floor(up));
+      return lerpPose(frames[ip], frames[ip + 1], up - ip);
+    }
+    if (mode === "cycle") {
+      var cy = (t / beat) % n;
+      var iy = Math.floor(cy);
+      return lerpPose(frames[iy], frames[(iy + 1) % n], cy - iy);
+    }
+    var c = (t / beat) % n;
+    var i = Math.floor(c);
+    var e = (1 - Math.cos(Math.PI * (c - i))) / 2;
+    return lerpPose(frames[i], frames[(i + 1) % n], e);
+  }
+
+  function restPose(ex) {
+    var n = ex.frames.length;
+    if (ex.mode === "path") return ex.frames[Math.round((n - 1) * 0.85)];
+    if (ex.mode === "cycle") return ex.frames[Math.floor(n / 4)];
+    return ex.frames[Math.min(1, n - 1)];
+  }
+
+  function buildSteps(pg, rounds, work, rest) {
+    var main = pg.main;
+    var steps = [{ kind: "warm", ex: pg.warm, dur: 60 }];
+    for (var r = 1; r <= rounds; r++) {
+      for (var i = 0; i < main.length; i++) {
+        steps.push({ kind: "work", ex: main[i], dur: work, round: r, n: i + 1 });
+        var isLast = (r === rounds && i === main.length - 1);
+        if (!isLast) {
+          var ni = (i + 1) % main.length;
+          var nr = (i === main.length - 1) ? r + 1 : r;
+          steps.push({ kind: "rest", ex: main[ni], dur: rest, round: r, n: ni + 1, nr: nr });
+        }
+      }
+    }
+    steps.push({ kind: "cool", ex: pg.cool, dur: 60 });
+    var cum = [], total = 0;
+    steps.forEach(function (s) { cum.push(total); total += s.dur; });
+    return { steps: steps, cum: cum, total: total };
+  }
+  /*ENGINE-END*/
+
+  prepare();
+
+  var prog = getProg("sil");
+  var RHYTHMS = { soft: { work: 30, rest: 30 }, dyn: { work: 40, rest: 20 } };
+  var cfg = { program: "sil", types: ["cardio", "jambes", "taille", "haut"], rounds: 2, rhythm: "dyn", beep: true, voice: true };
+  var STORE_KEY = "silhouette-au-sol";
+  var reduce = false;
+  try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+
+  function loadCfg() {
+    try {
+      var s = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+      if (PROGRAMS[s.program]) cfg.program = s.program;
+      if (Array.isArray(s.types)) {
+        var ok = CATS.map(function (c) { return c.key; }).filter(function (k) { return s.types.indexOf(k) !== -1; });
+        if (ok.length) cfg.types = ok;
+      }
+      if (s.rounds === 1 || s.rounds === 2) cfg.rounds = s.rounds;
+      if (s.rhythm === "soft" || s.rhythm === "dyn") cfg.rhythm = s.rhythm;
+      if (typeof s.beep === "boolean") cfg.beep = s.beep;
+      if (typeof s.voice === "boolean") cfg.voice = s.voice;
+    } catch (e) {}
+  }
+  function saveCfg() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+
+  /* ---------- Dessin des figures ---------- */
+  var NS = "http://www.w3.org/2000/svg";
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function pt(p) { return p[0].toFixed(1) + " " + p[1].toFixed(1); }
+
+  function makeFigure(host) {
+    var svg = el("svg", { viewBox: "0 " + Y0 + " " + W + " " + H, "aria-hidden": "true", focusable: "false" }, host);
+    el("rect", { "class": "mat", x: -400, y: 127, width: 1200, height: 12, rx: 6 }, svg);
+    var wall = el("rect", { "class": "mat", x: 0, y: 12, width: 7, height: 118, rx: 2 }, svg);
+    wall.style.display = "none";
+    var glow = el("circle", { "class": "glow", r: 14 }, svg);
+    var tube = el("path", { "class": "tube" }, svg);
+    var fArm = el("path", { "class": "limb far" }, svg);
+    var fLeg = el("path", { "class": "limb far" }, svg);
+    var torso = el("path", { "class": "limb torso" }, svg);
+    var nLeg = el("path", { "class": "limb" }, svg);
+    var nArm = el("path", { "class": "limb" }, svg);
+    var head = el("circle", { "class": "head", r: 8.5 }, svg);
+    var bar = el("circle", { "class": "bar-dot", r: 5 }, svg);
+    return {
+      setup: function (ex) {
+        var cls = ex.front ? "limb" : "limb far";
+        fArm.setAttribute("class", cls);
+        fLeg.setAttribute("class", cls);
+        wall.style.display = ex.wall ? "" : "none";
+        if (ex.wall) wall.setAttribute("x", ex.wall);
+      },
+      setView: function (vx, vy, z) {
+        z = z || 1;
+        svg.setAttribute("viewBox", vx.toFixed(1) + " " + (vy === undefined ? Y0 : vy) + " " + (W * z).toFixed(1) + " " + (H * z).toFixed(1));
+      },
+      paint: function (p, target, gear) {
+        fArm.setAttribute("d", "M" + pt(p.sh) + "L" + pt(p.fe) + "L" + pt(p.fw));
+        fLeg.setAttribute("d", "M" + pt(p.hip) + "L" + pt(p.fk) + "L" + pt(p.fa));
+        var c = [2 * p.mid[0] - (p.sh[0] + p.hip[0]) / 2, 2 * p.mid[1] - (p.sh[1] + p.hip[1]) / 2];
+        torso.setAttribute("d", "M" + pt(p.sh) + "Q" + pt(c) + " " + pt(p.hip));
+        nLeg.setAttribute("d", "M" + pt(p.hip) + "L" + pt(p.nk) + "L" + pt(p.na));
+        var hand = Math.abs(p.br[0] - p.nw[0]) + Math.abs(p.br[1] - p.nw[1]) > 0.5;
+        nArm.setAttribute("d", "M" + pt(p.sh) + "L" + pt(p.ne) + "L" + pt(p.nw) + (gear && hand ? "L" + pt(p.br) : ""));
+        tube.style.display = gear ? "" : "none";
+        bar.style.display = gear ? "" : "none";
+        if (gear) {
+          tube.setAttribute("d", "M" + pt(p.tb) + "L" + pt(p.br));
+          bar.setAttribute("cx", p.br[0].toFixed(1));
+          bar.setAttribute("cy", p.br[1].toFixed(1));
+        }
+        head.setAttribute("cx", p.head[0].toFixed(1));
+        head.setAttribute("cy", p.head[1].toFixed(1));
+        var a = p[target[0]], b = p[target[1]], r = target[2];
+        glow.setAttribute("cx", (a[0] + (b[0] - a[0]) * r).toFixed(1));
+        glow.setAttribute("cy", (a[1] + (b[1] - a[1]) * r).toFixed(1));
+      }
+    };
+  }
+
+  /* ---------- Éléments ---------- */
+  function $(id) { return document.getElementById(id); }
+  var stageEl = $("stage"), pillEl = $("pill"), overallEl = $("overall"), figureEl = $("figure"),
+      bannerEl = $("banner"), eyebrowEl = $("eyebrow"), nameEl = $("exName"), zoneEl = $("exZone"),
+      cueEl = $("exCue"), timeEl = $("time"), barEl = $("barFill"), nextEl = $("nextUp"),
+      btnPrev = $("btnPrev"), btnMain = $("btnMain"), btnNext = $("btnNext"), btnStop = $("btnStop"),
+      btnBeep = $("btnBeep"), btnVoice = $("btnVoice"), settingsEl = $("settings"), listEl = $("list"),
+      progTabs = $("progTabs"), fieldTypes = $("fieldTypes"), typesHint = $("typesHint"), titleEl = $("pageTitle"), kickerEl = $("kicker"), noteEl = $("note");
+
+  var fig = makeFigure(figureEl);
+  var currentEx = null, animT = 0, lastFrameTs = 0;
+
+  /* ---------- État de la séance ---------- */
+  var steps = [], cum = [], total = 0;
+  var state = "ready"; // ready | running | paused | done
+  var idx = 0, endAt = 0, remMs = 0, lastSec = -1, halfFired = false, timerId = 0, bannerT = 0, stopArmed = 0;
+
+  function rebuild() {
+    var r = RHYTHMS[cfg.rhythm];
+    var b = buildSteps(prog, cfg.rounds, r.work, r.rest);
+    steps = b.steps; cum = b.cum; total = b.total;
+  }
+  function fmt(s) {
+    s = Math.max(0, Math.round(s));
+    var m = Math.floor(s / 60), r = s % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+  }
+  function remNow() { return state === "running" ? endAt - Date.now() : remMs; }
+
+  /* ---------- Sons et voix ---------- */
+  var ac = null;
+  function audio() {
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!ac) ac = new C();
+      if (ac.state === "suspended") ac.resume();
+    } catch (e) { return null; }
+    return ac;
+  }
+  function tone(freq, dur, delay, vol) {
+    if (!cfg.beep) return;
+    var c = audio();
+    if (!c) return;
+    try {
+      var t = c.currentTime + (delay || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = "sine";
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(t);
+      o.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+  function stepSound(s) {
+    if (s.kind === "work") { tone(880, 0.14, 0, 0.22); tone(1175, 0.2, 0.16, 0.22); }
+    else if (s.kind === "rest") { tone(587, 0.18, 0, 0.2); tone(392, 0.26, 0.2, 0.2); }
+    else { tone(740, 0.22, 0, 0.2); }
+  }
+  function speak(text) {
+    if (!cfg.voice) return;
+    try {
+      var ss = window.speechSynthesis;
+      if (!ss) return;
+      ss.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "fr-FR";
+      u.rate = 1;
+      ss.speak(u);
+    } catch (e) {}
+  }
+  function durWords(d) { return d === 60 ? "une minute" : d + " secondes"; }
+  function stepSpeech(s) {
+    var nm = s.ex.say || s.ex.name;
+    if (s.kind === "warm") speak("Échauffement. " + nm + ", " + durWords(s.dur) + ".");
+    else if (s.kind === "work") speak(nm + ". " + durWords(s.dur) + (s.ex.half ? ". Changement de côté à la moitié." : "."));
+    else if (s.kind === "rest") speak("Repos. Ensuite, " + nm + ".");
+    else if (s.kind === "cool") speak("Retour au calme. " + nm + ".");
+  }
+
+  /* ---------- Écran maintenu allumé ---------- */
+  var wl = null;
+  function lockScreen() {
+    try {
+      if (navigator.wakeLock && !wl) {
+        navigator.wakeLock.request("screen").then(function (l) {
+          wl = l;
+          l.addEventListener("release", function () { wl = null; });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function unlockScreen() {
+    try { if (wl) { wl.release(); wl = null; } } catch (e) {}
+  }
+
+  /* ---------- Affichage ---------- */
+  var PILL = { ready: "Prêt", warm: "Échauffement", work: "Effort", rest: "Repos", cool: "Calme", done: "Terminé" };
+
+  function paintNow() {
+    if (!currentEx) return;
+    var f = reduce ? restPose(currentEx) : poseAt(currentEx.frames, animT, currentEx.beat, currentEx.mode);
+    fig.paint(f, currentEx.target, currentEx.gear);
+  }
+  function setExercise(ex) {
+    if (currentEx === ex) return;
+    currentEx = ex;
+    animT = 0;
+    fig.setView(ex.vx, ex.vy, ex.z);
+    fig.setup(ex);
+    figureEl.setAttribute("aria-label", "Schéma : " + ex.name);
+    paintNow();
+  }
+
+  function banner(text, ms) {
+    bannerEl.textContent = text;
+    bannerEl.hidden = false;
+    clearTimeout(bannerT);
+    bannerT = setTimeout(function () { bannerEl.hidden = true; }, ms || 4000);
+  }
+  function hideBanner() {
+    clearTimeout(bannerT);
+    bannerEl.hidden = true;
+  }
+
+  function eyebrowText(s) {
+    var M = prog.main.length;
+    if (state === "done") return "Séance terminée";
+    if (state === "ready") return "Pour commencer · échauffement";
+    if (s.kind === "warm") return "Échauffement";
+    if (s.kind === "cool") return "Retour au calme";
+    if (s.kind === "work") return "Exercice " + s.n + " sur " + M + (cfg.rounds > 1 ? " · tour " + s.round + "/" + cfg.rounds : "");
+    return "Ensuite · exercice " + s.n + " sur " + M + (cfg.rounds > 1 ? " · tour " + s.nr + "/" + cfg.rounds : "");
+  }
+
+  function renderClock(rem) {
+    var s = steps[idx];
+    rem = Math.max(0, rem);
+    timeEl.textContent = fmt(Math.ceil(rem / 1000));
+    barEl.style.width = ((1 - rem / (s.dur * 1000)) * 100).toFixed(1) + "%";
+    var elapsed = cum[idx] + (s.dur * 1000 - rem) / 1000;
+    overallEl.textContent = fmt(Math.floor(elapsed)) + " / " + fmt(total);
+  }
+
+  function renderStatic() {
+    var s = steps[idx];
+    var phase = state === "done" ? "done" : (state === "ready" ? "ready" : s.kind);
+    var ex = state === "done" ? prog.cool : s.ex;
+    var active = state === "running" || state === "paused";
+    stageEl.setAttribute("data-phase", phase);
+    pillEl.textContent = PILL[phase];
+    setExercise(ex);
+    eyebrowEl.textContent = eyebrowText(s);
+    nameEl.textContent = ex.name;
+    zoneEl.textContent = ex.zone;
+    cueEl.textContent = ex.cue;
+    nextEl.textContent = "";
+    if (state === "done") {
+      nameEl.textContent = "Séance terminée";
+      zoneEl.textContent = prog.main.length + " exercices · " + cfg.rounds + (cfg.rounds > 1 ? " tours" : " tour") + " · " + fmt(total) + " au total";
+      cueEl.textContent = "Penser à boire un verre d’eau et à s’étirer doucement si besoin.";
+      timeEl.textContent = "00:00";
+      barEl.style.width = "100%";
+      overallEl.textContent = fmt(total) + " / " + fmt(total);
+    } else {
+      if (active && (s.kind === "work" || s.kind === "warm")) {
+        for (var j = idx + 1; j < steps.length; j++) {
+          if (steps[j].kind !== "rest") { nextEl.textContent = "Ensuite · " + steps[j].ex.name; break; }
+        }
+      }
+      renderClock(state === "ready" ? s.dur * 1000 : remNow());
+    }
+    btnMain.textContent = state === "running" ? "Pause" : (state === "paused" ? "Reprendre" : (state === "done" ? "Recommencer" : "Démarrer la séance"));
+    btnPrev.disabled = !active;
+    btnNext.disabled = !active;
+    btnStop.hidden = !active;
+    settingsEl.hidden = active;
+    progTabs.hidden = active;
+    var items = listEl.children;
+    for (var i = 0; i < items.length; i++) {
+      items[i].classList.toggle("is-current", active && items[i].getAttribute("data-id") === ex.id);
+    }
+  }
+
+  /* ---------- Déroulé ---------- */
+  function startTicker() { stopTicker(); timerId = setInterval(tick, 200); }
+  function stopTicker() { if (timerId) { clearInterval(timerId); timerId = 0; } }
+
+  function enterStep(announce) {
+    var s = steps[idx];
+    halfFired = false;
+    lastSec = -1;
+    hideBanner();
+    renderStatic();
+    if (announce) {
+      stepSound(s);
+      stepSpeech(s);
+      if (s.kind === "work" && s.ex.half) banner("Premier côté · changer à mi-temps", 3500);
+    }
+  }
+
+  function finish() {
+    state = "done";
+    stopTicker();
+    unlockScreen();
+    hideBanner();
+    renderStatic();
+    tone(784, 0.16, 0, 0.22); tone(988, 0.16, 0.18, 0.22); tone(1175, 0.16, 0.36, 0.22); tone(1568, 0.4, 0.54, 0.22);
+    speak("Séance terminée. Bravo.");
+  }
+
+  function tick() {
+    if (state !== "running") return;
+    var rem = endAt - Date.now();
+    if (rem <= 0) {
+      var moved = false;
+      while (rem <= 0) {
+        if (idx >= steps.length - 1) { finish(); return; }
+        idx++;
+        endAt += steps[idx].dur * 1000;
+        rem = endAt - Date.now();
+        moved = true;
+      }
+      if (moved) enterStep(true);
+    }
+    var s = steps[idx];
+    if (s.kind === "work" && s.ex.half && !halfFired && rem <= s.dur * 500) {
+      halfFired = true;
+      tone(988, 0.1, 0, 0.22); tone(988, 0.1, 0.17, 0.22);
+      banner("Changement de côté", 4000);
+      speak("Changement de côté.");
+    }
+    var sec = Math.ceil(rem / 1000);
+    if (sec !== lastSec) {
+      lastSec = sec;
+      if (sec >= 1 && sec <= 3) tone(sec === 1 ? 784 : 659, 0.1, 0, 0.18);
+    }
+    renderClock(rem);
+  }
+
+  function start() {
+    rebuild();
+    idx = 0;
+    state = "running";
+    endAt = Date.now() + steps[0].dur * 1000;
+    remMs = 0;
+    audio();
+    lockScreen();
+    startTicker();
+    enterStep(true);
+  }
+  function pause() {
+    remMs = endAt - Date.now();
+    state = "paused";
+    stopTicker();
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    renderStatic();
+  }
+  function resume() {
+    endAt = Date.now() + remMs;
+    state = "running";
+    audio();
+    lockScreen();
+    startTicker();
+    renderStatic();
+  }
+  function stopSession() {
+    stopTicker();
+    unlockScreen();
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    state = "ready";
+    idx = 0;
+    hideBanner();
+    rebuild();
+    renderStatic();
+  }
+  function goTo(i) {
+    idx = Math.max(0, Math.min(steps.length - 1, i));
+    if (state === "running") {
+      endAt = Date.now() + steps[idx].dur * 1000;
+      enterStep(true);
+    } else {
+      remMs = steps[idx].dur * 1000;
+      enterStep(false);
+    }
+  }
+  function goNext() {
+    if (idx >= steps.length - 1) { finish(); return; }
+    goTo(idx + 1);
+  }
+  function goPrev() {
+    var elapsed = steps[idx].dur * 1000 - remNow();
+    if (elapsed > 3000) { goTo(idx); return; }
+    var t = idx - 1;
+    while (t > 0 && steps[t].kind === "rest") t--;
+    goTo(Math.max(0, t));
+  }
+
+  /* ---------- Programme et réglages ---------- */
+  function progList() { return [prog.warm].concat(prog.main, [prog.cool]); }
+
+  function tagText(ex) {
+    var r = RHYTHMS[cfg.rhythm];
+    if (ex === prog.warm) return "Échauffement · 1 min";
+    if (ex === prog.cool) return "Retour au calme · 1 min";
+    if (prog.def.cats && ex.cat) return ex.cat + " · " + r.work + " s";
+    return "Exercice " + (prog.main.indexOf(ex) + 1) + " · " + r.work + " s";
+  }
+  function updateTags() {
+    progList().forEach(function (ex) { if (ex.tagEl) ex.tagEl.textContent = tagText(ex); });
+  }
+  function buildList() {
+    listEl.textContent = "";
+    var seen = {};
+    progList().forEach(function (ex) {
+      if (seen[ex.id]) return;
+      seen[ex.id] = 1;
+      var li = document.createElement("li");
+      li.className = "item";
+      li.setAttribute("data-id", ex.id);
+      var th = document.createElement("div");
+      th.className = "thumb";
+      li.appendChild(th);
+      var f = makeFigure(th);
+      f.setView(ex.vx, ex.vy, ex.z);
+      f.setup(ex);
+      f.paint(restPose(ex), ex.target, ex.gear);
+      var tx = document.createElement("div");
+      var tag = document.createElement("p"); tag.className = "tag"; ex.tagEl = tag;
+      var h = document.createElement("h3"); h.textContent = ex.name;
+      var z = document.createElement("p"); z.className = "z"; z.textContent = ex.zone;
+      var c = document.createElement("p"); c.className = "c"; c.textContent = ex.cue;
+      tx.appendChild(tag); tx.appendChild(h); tx.appendChild(z); tx.appendChild(c);
+      li.appendChild(tx);
+      listEl.appendChild(li);
+    });
+    updateTags();
+  }
+  function approxMin(sec) { return "≈ " + Math.round(sec / 60) + " min"; }
+  function applyProgramUI() {
+    var p = prog.def;
+    titleEl.textContent = p.title;
+    kickerEl.textContent = p.kicker;
+    noteEl.textContent = "";
+    p.notes.forEach(function (t) {
+      var para = document.createElement("p");
+      para.textContent = t;
+      noteEl.appendChild(para);
+    });
+    var tb = progTabs.querySelectorAll("[data-prog]");
+    for (var i = 0; i < tb.length; i++) {
+      tb[i].setAttribute("aria-pressed", String(tb[i].getAttribute("data-prog") === cfg.program));
+    }
+  }
+  function applySettingsUI() {
+    var r = RHYTHMS[cfg.rhythm];
+    var rb = settingsEl.querySelectorAll("[data-rounds]");
+    for (var i = 0; i < rb.length; i++) {
+      var n = parseInt(rb[i].getAttribute("data-rounds"), 10);
+      rb[i].setAttribute("aria-pressed", String(n === cfg.rounds));
+      rb[i].querySelector("small").textContent = approxMin(buildSteps(prog, n, r.work, r.rest).total);
+    }
+    var hb = settingsEl.querySelectorAll("[data-rhythm]");
+    for (var j = 0; j < hb.length; j++) {
+      hb[j].setAttribute("aria-pressed", String(hb[j].getAttribute("data-rhythm") === cfg.rhythm));
+    }
+    var hasTypes = !!prog.def.cats;
+    fieldTypes.hidden = !hasTypes;
+    if (hasTypes) {
+      var tbn = settingsEl.querySelectorAll("[data-type]");
+      for (var t = 0; t < tbn.length; t++) {
+        tbn[t].setAttribute("aria-pressed", String(cfg.types.indexOf(tbn[t].getAttribute("data-type")) !== -1));
+      }
+      typesHint.textContent = cfg.types.length === 1
+        ? "Un seul type choisi : ses 5 exercices sont faits deux fois par tour."
+        : "Les 10 exercices du tour sont répartis entre les " + cfg.types.length + " types choisis. Il en faut au moins un.";
+    }
+    btnBeep.setAttribute("aria-pressed", String(cfg.beep));
+    btnBeep.textContent = "Bips : " + (cfg.beep ? "oui" : "non");
+    btnVoice.setAttribute("aria-pressed", String(cfg.voice));
+    btnVoice.textContent = "Voix : " + (cfg.voice ? "oui" : "non");
+  }
+  function settingsChanged() {
+    if (state === "done") { state = "ready"; idx = 0; }
+    rebuild();
+    updateTags();
+    applySettingsUI();
+    renderStatic();
+    saveCfg();
+  }
+  function setProgram(key) {
+    cfg.program = key;
+    prog = getProg(key, cfg.types);
+    if (state === "done") state = "ready";
+    idx = 0;
+    rebuild();
+    buildList();
+    applyProgramUI();
+    applySettingsUI();
+    renderStatic();
+    saveCfg();
+  }
+
+  /* ---------- Animation ---------- */
+  function frameLoop(ts) {
+    var dt = lastFrameTs ? Math.min(0.1, (ts - lastFrameTs) / 1000) : 0;
+    lastFrameTs = ts;
+    if (state !== "paused" && state !== "done") {
+      animT += dt;
+      paintNow();
+    }
+    requestAnimationFrame(frameLoop);
+  }
+
+  /* ---------- Événements ---------- */
+  btnMain.addEventListener("click", function () {
+    if (state === "ready" || state === "done") start();
+    else if (state === "running") pause();
+    else resume();
+  });
+  btnNext.addEventListener("click", goNext);
+  btnPrev.addEventListener("click", goPrev);
+  btnStop.addEventListener("click", function () {
+    if (stopArmed) {
+      clearTimeout(stopArmed);
+      stopArmed = 0;
+      btnStop.textContent = "Arrêter la séance";
+      stopSession();
+      return;
+    }
+    btnStop.textContent = "Toucher à nouveau pour arrêter";
+    stopArmed = setTimeout(function () {
+      stopArmed = 0;
+      btnStop.textContent = "Arrêter la séance";
+    }, 3000);
+  });
+  btnBeep.addEventListener("click", function () { cfg.beep = !cfg.beep; applySettingsUI(); saveCfg(); });
+  btnVoice.addEventListener("click", function () {
+    cfg.voice = !cfg.voice;
+    if (!cfg.voice) { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
+    applySettingsUI();
+    saveCfg();
+  });
+  progTabs.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button") : null;
+    if (!b || !b.hasAttribute("data-prog")) return;
+    var k = b.getAttribute("data-prog");
+    if (!PROGRAMS[k] || k === cfg.program) return;
+    setProgram(k);
+  });
+  settingsEl.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button") : null;
+    if (!b) return;
+    if (b.hasAttribute("data-rounds")) cfg.rounds = parseInt(b.getAttribute("data-rounds"), 10);
+    else if (b.hasAttribute("data-rhythm")) cfg.rhythm = b.getAttribute("data-rhythm");
+    else if (b.hasAttribute("data-type")) {
+      var ty = b.getAttribute("data-type"), at = cfg.types.indexOf(ty);
+      if (at === -1) cfg.types.push(ty);
+      else if (cfg.types.length > 1) cfg.types.splice(at, 1);
+      else return;
+      cfg.types = CATS.map(function (c) { return c.key; }).filter(function (k) { return cfg.types.indexOf(k) !== -1; });
+      prog = getProg(cfg.program, cfg.types);
+      idx = 0;
+      buildList();
+    }
+    else return;
+    settingsChanged();
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && state === "running") { lockScreen(); tick(); }
+  });
+
+  /* ---------- Démarrage ---------- */
+  loadCfg();
+  prog = getProg(cfg.program, cfg.types);
+  rebuild();
+  buildList();
+  applyProgramUI();
+  applySettingsUI();
+  renderStatic();
+  if (!reduce) requestAnimationFrame(frameLoop);
+})();
+</script>
+<script>
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

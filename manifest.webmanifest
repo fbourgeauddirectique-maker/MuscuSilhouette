@@ -1,0 +1,17 @@
+{
+  "name": "Silhouette · séances avec chrono",
+  "short_name": "Silhouette",
+  "description": "Séances de sport avec chrono : Silhouette debout, Silhouette au sol, Abdos et Barre.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e8eef0",
+  "theme_color": "#12303a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
